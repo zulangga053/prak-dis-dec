@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package mydb;
+
+message ProdukRequest {
+    int32 id = 1;
+}
+
+message ProdukMessage {
+    int32 id = 1;
+    string kode_sku = 2;
+    string nama_produk = 3;
+    int32 stok = 4;
+    double harga = 5;
+    bool tersedia = 6;
+}
+
+message ProdukResponse {
+    ProdukMessage produk = 1;
+}
+
+service ProdukService {
+    rpc GetProduk (ProdukRequest) returns (ProdukResponse);
+}
