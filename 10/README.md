@@ -7,7 +7,7 @@
 - Nama: **Zul Ikhwanul Anggara**
 - NIM: **255410043**
 - Kelas: **Informatika-1**
-- Tanggal praktikum: **9 Desember 2026**
+- Tanggal praktikum: **3 Desember 2026**
 
 ---
 
@@ -51,12 +51,12 @@ _Fault tolerance_ menentukan kegagalan apa yang masih bisa ditanggung klaster. P
 
 YugabyteDB menambahkan metrik penyimpanan pada keluaran `EXPLAIN`, antara lain:
 
-| Metrik | Arti |
-| --- | --- |
-| `Storage Table Read Requests` | jumlah permintaan baca yang dikirim ke lapisan penyimpanan |
-| `Storage Table Read Ops` | jumlah operasi baca per segmen/tablet yang benar-benar dieksekusi |
-| `Storage Table Rows Scanned` | jumlah baris yang dibaca dari penyimpanan |
-| `Storage Table Read Execution Time` | waktu yang dihabiskan di lapisan penyimpanan |
+| Metrik                              | Arti                                                              |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| `Storage Table Read Requests`       | jumlah permintaan baca yang dikirim ke lapisan penyimpanan        |
+| `Storage Table Read Ops`            | jumlah operasi baca per segmen/tablet yang benar-benar dieksekusi |
+| `Storage Table Rows Scanned`        | jumlah baris yang dibaca dari penyimpanan                         |
+| `Storage Table Read Execution Time` | waktu yang dihabiskan di lapisan penyimpanan                      |
 
 `Storage Table Rows Scanned` adalah bukti paling langsung untuk melihat apakah pembacaan sudah terarah ke baris yang dibutuhkan atau masih membaca seluruh tabel.
 
@@ -275,19 +275,19 @@ Saya mendaftar di `https://university.yugabyte.com/`, mempelajari materi _Yugaby
 6. Tabel `user_hash` terbentuk dengan **1 tablet**.
 7. Hasil `EXPLAIN (ANALYZE, DIST, COSTS OFF)` untuk tabel range:
 
-   | Query | Plan | Read Requests | Read Ops | Rows Scanned | Baris hasil |
-   | --- | --- | --- | --- | --- | --- |
-   | seluruh baris | `Seq Scan` | 2 | 4 | 12 | 12 |
-   | `id = 1` | `Index Scan` | 1 | 1 | 1 | 1 |
-   | `id > 2 AND id < 6` | `Index Scan` | 1 | 2 | 3 | 3 |
+   | Query               | Plan         | Read Requests | Read Ops | Rows Scanned | Baris hasil |
+   | ------------------- | ------------ | ------------- | -------- | ------------ | ----------- |
+   | seluruh baris       | `Seq Scan`   | 2             | 4        | 12           | 12          |
+   | `id = 1`            | `Index Scan` | 1             | 1        | 1            | 1           |
+   | `id > 2 AND id < 6` | `Index Scan` | 1             | 2        | 3            | 3           |
 
 8. Hasil `EXPLAIN (ANALYZE, DIST, COSTS OFF)` untuk tabel hash:
 
-   | Query | Plan | Read Requests | Read Ops | Rows Scanned | Baris hasil |
-   | --- | --- | --- | --- | --- | --- |
-   | seluruh baris | `Seq Scan` | 1 | 1 | 12 | 12 |
-   | `id = 1` | `Index Scan` | 1 | 1 | 1 | 1 |
-   | `id > 2 AND id < 6` | `Seq Scan` | 1 | 1 | **12** | 3 |
+   | Query               | Plan         | Read Requests | Read Ops | Rows Scanned | Baris hasil |
+   | ------------------- | ------------ | ------------- | -------- | ------------ | ----------- |
+   | seluruh baris       | `Seq Scan`   | 1             | 1        | 12           | 12          |
+   | `id = 1`            | `Index Scan` | 1             | 1        | 1            | 1           |
+   | `id > 2 AND id < 6` | `Seq Scan`   | 1             | 1        | **12**       | 3           |
 
 9. Sertifikasi **Administrator: Fundamentals Exam** dari Yugabyte University berhasil diperoleh dan kredensialnya dapat diverifikasi publik.
 
@@ -338,17 +338,17 @@ Karena Docker Desktop dibatasi 7,75 GiB, tiap node diberi batas 512 MB untuk mas
 
 ## 7. Kendala dan Solusi
 
-| Kendala | Solusi |
-| --- | --- |
-| `docker compose up` gagal: `bind: address already in use` pada port 7000 | Port 7000 di macOS dipakai AirPlay Receiver (`ControlCenter`). Mapping `7000:7000` dihapus dari Compose; UI tetap diakses lewat port 15433 |
-| `yb_servers()` hanya menampilkan `127.0.0.1` dan node2/node3 gagal join dengan pesan `Node at the join ip provided is not reachable` | `--advertise_address` tidak diset sehingga YugabyteDB hanya mendengarkan loopback. Ditambahkan `--advertise_address=$(hostname -I \| cut -d' ' -f1)` pada ketiga node |
-| `--listen and --advertise_address flags are same. --listen is depricated` | Flag `--listen` dibuang; cukup memakai `--advertise_address` |
-| node1 berstatus tidak sehat padahal prosesnya jalan, dan `ysqlsh -h 127.0.0.1` ditolak | Setelah advertise memakai IP container, YSQL hanya mendengarkan IP tersebut. Healthcheck diubah memakai IP container, dan koneksi memakai `bin/ysqlsh -h node1` |
-| `yugabyted is not running` padahal klaster hidup | CLI memakai `base_dir` default `/root/var`. Semua perintah `yugabyted` diberi `--base_dir=/home/yugabyte/var` |
-| Data tidak masuk volume setelah container dibuat ulang | `--base_dir` belum diset sehingga data ditulis ke `/root/var`. Ditambahkan `--base_dir=/home/yugabyte/var` sesuai titik pasang volume |
-| node2 keluar dengan `Exited (137)` berulang | Percobaan pertama karena kehabisan memori Docker VM, lalu ditambahkan `--master_flags`/`--tserver_flags` untuk membatasi memori per node |
-| node2 tetap `Exited (137)` dengan log `Unable to change master config: Leader is not ready for Config Change, there is already one server in transition` | node2 dan node3 join bersamaan sehingga rebutan perubahan konfigurasi Raft. Urutan dibuat serial: node2 punya healthcheck, node3 `depends_on node2: service_healthy` |
-| `ysqlsh` dari macOS tidak bisa konek ke `localhost:5433` | `ysqlsh` dijalankan di dalam container dengan `-h node1`, atau memakai port terbitan `5433` dari host |
+| Kendala                                                                                                                                                  | Solusi                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose up` gagal: `bind: address already in use` pada port 7000                                                                                 | Port 7000 di macOS dipakai AirPlay Receiver (`ControlCenter`). Mapping `7000:7000` dihapus dari Compose; UI tetap diakses lewat port 15433                            |
+| `yb_servers()` hanya menampilkan `127.0.0.1` dan node2/node3 gagal join dengan pesan `Node at the join ip provided is not reachable`                     | `--advertise_address` tidak diset sehingga YugabyteDB hanya mendengarkan loopback. Ditambahkan `--advertise_address=$(hostname -I \| cut -d' ' -f1)` pada ketiga node |
+| `--listen and --advertise_address flags are same. --listen is depricated`                                                                                | Flag `--listen` dibuang; cukup memakai `--advertise_address`                                                                                                          |
+| node1 berstatus tidak sehat padahal prosesnya jalan, dan `ysqlsh -h 127.0.0.1` ditolak                                                                   | Setelah advertise memakai IP container, YSQL hanya mendengarkan IP tersebut. Healthcheck diubah memakai IP container, dan koneksi memakai `bin/ysqlsh -h node1`       |
+| `yugabyted is not running` padahal klaster hidup                                                                                                         | CLI memakai `base_dir` default `/root/var`. Semua perintah `yugabyted` diberi `--base_dir=/home/yugabyte/var`                                                         |
+| Data tidak masuk volume setelah container dibuat ulang                                                                                                   | `--base_dir` belum diset sehingga data ditulis ke `/root/var`. Ditambahkan `--base_dir=/home/yugabyte/var` sesuai titik pasang volume                                 |
+| node2 keluar dengan `Exited (137)` berulang                                                                                                              | Percobaan pertama karena kehabisan memori Docker VM, lalu ditambahkan `--master_flags`/`--tserver_flags` untuk membatasi memori per node                              |
+| node2 tetap `Exited (137)` dengan log `Unable to change master config: Leader is not ready for Config Change, there is already one server in transition` | node2 dan node3 join bersamaan sehingga rebutan perubahan konfigurasi Raft. Urutan dibuat serial: node2 punya healthcheck, node3 `depends_on node2: service_healthy`  |
+| `ysqlsh` dari macOS tidak bisa konek ke `localhost:5433`                                                                                                 | `ysqlsh` dijalankan di dalam container dengan `-h node1`, atau memakai port terbitan `5433` dari host                                                                 |
 
 ---
 
