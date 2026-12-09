@@ -1,0 +1,90 @@
+# Klaster YugabyteDB 3 node (setara langkah 2 modul) untuk macOS Apple Silicon.
+# Tiap node = container Linux sendiri -> tiap node punya IP sendiri,
+# sehingga tidak perlu alias 127.0.0.2/127.0.0.3 seperti di modul.
+name: yb-lab
+
+services:
+  node1:
+    image: yugabytedb/yugabyte:2025.2.9.1-b3
+    hostname: node1
+    command:
+      - bash
+      - -lc
+      - >
+        bin/yugabyted start --daemon=false
+        --advertise_address=$$(hostname -I | cut -d' ' -f1)
+        --base_dir=/home/yugabyte/var
+        --cloud_location=aws.us-east-2.us-east-2a
+        --master_flags="memory_limit_hard_bytes=536870912"
+        --tserver_flags="memory_limit_hard_bytes=1073741824"
+    ports:
+      - "5433:5433"    # YSQL
+      - "9042:9042"    # YCQL
+      - "15433:15433"  # UI
+      # 7000 sengaja TIDAK dipublish: di macOS port itu dipakai AirPlay Receiver
+      # (ControlCenter). Master web tetap jalan di dalam network compose.
+    healthcheck:
+      test: ["CMD-SHELL", "bin/ysqlsh -h $$(hostname -I | cut -d' ' -f1) -U yugabyte -d yugabyte -c 'select 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    ulimits:
+      nofile: { soft: 65536, hard: 1048576 }
+    volumes:
+      - node1-data:/home/yugabyte/var
+
+  node2:
+    image: yugabytedb/yugabyte:2025.2.9.1-b3
+    hostname: node2
+    command:
+      - bash
+      - -lc
+      - >
+        bin/yugabyted start --daemon=false
+        --advertise_address=$$(hostname -I | cut -d' ' -f1)
+        --base_dir=/home/yugabyte/var
+        --cloud_location=aws.us-east-2.us-east-2b --join=node1
+        --master_flags="memory_limit_hard_bytes=536870912"
+        --tserver_flags="memory_limit_hard_bytes=1073741824"
+    depends_on:
+      node1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bin/ysqlsh -h $$(hostname -I | cut -d' ' -f1) -U yugabyte -d yugabyte -c 'select 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 45s
+    ulimits:
+      nofile: { soft: 65536, hard: 1048576 }
+    volumes:
+      - node2-data:/home/yugabyte/var
+
+  node3:
+    image: yugabytedb/yugabyte:2025.2.9.1-b3
+    hostname: node3
+    command:
+      - bash
+      - -lc
+      - >
+        bin/yugabyted start --daemon=false
+        --advertise_address=$$(hostname -I | cut -d' ' -f1)
+        --base_dir=/home/yugabyte/var
+        --cloud_location=aws.us-east-2.us-east-2c --join=node1
+        --master_flags="memory_limit_hard_bytes=536870912"
+        --tserver_flags="memory_limit_hard_bytes=1073741824"
+    depends_on:
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+    ulimits:
+      nofile: { soft: 65536, hard: 1048576 }
+    volumes:
+      - node3-data:/home/yugabyte/var
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
