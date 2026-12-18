@@ -7,7 +7,7 @@
 - Nama: **Zul Ikhwanul Anggara**
 - NIM: **255410043**
 - Kelas: **Informatika-1**
-- Tanggal Praktikum: **19 Desember 2026**
+- Tanggal Praktikum: **17 Desember 2026**
 
 ---
 
